@@ -6,10 +6,16 @@ function uniqueText(label: string): string {
   return `${label} ${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
 }
 
+// The conversation title is the accessible name of the header's profile button,
+// not a heading — a heading cannot live inside a button.
+function profileButton(page: Page, name: string) {
+  return page.getByRole('button', { name: `View ${name}'s profile` })
+}
+
 async function openConversation(page: Page, name: string): Promise<void> {
   await page.goto('/')
   await page.getByRole('button', { name: new RegExp(name) }).click()
-  await expect(page.getByRole('heading', { name, level: 2 })).toBeVisible()
+  await expect(profileButton(page, name)).toBeVisible()
 }
 
 async function send(page: Page, content: string): Promise<void> {
@@ -32,6 +38,19 @@ test('opens a conversation and shows its history', async ({ page }) => {
   await expect(page.getByText('Yes — 10am works for me.')).toBeVisible()
   // Bob's history must not leak into Alice's conversation.
   await expect(page.getByText('Did you get a chance to look at the deploy?')).toBeHidden()
+})
+
+test('opens the contact profile from the header and comes back', async ({ page }) => {
+  await openConversation(page, 'Alice')
+  await profileButton(page, 'Alice').click()
+
+  await expect(page.getByRole('heading', { name: 'Alice', level: 2 })).toBeVisible()
+  await expect(page.getByText('Designing things, mostly on time.')).toBeVisible()
+  await expect(page.getByText('+1 555 0101')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Back' }).click()
+
+  await expect(page.getByText('Hey! Are we still on for tomorrow?')).toBeVisible()
 })
 
 test('sends a message and shows it in the conversation', async ({ page }) => {

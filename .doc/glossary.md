@@ -16,6 +16,10 @@
   `sender_name` (display name). Not "author", "from", or "user".
 - **contact** — The other participant in a conversation, shown by `name` and `avatar_url`.
   A contact is not a stored entity at this stage; it is the conversation's own name/avatar.
+- **profile** — The public details of a contact: `conversation_id`, `name`, `avatar_url`,
+  `about`, `phone`, `last_seen`. Keyed by `conversation_id`, never by `sender_id`, because a
+  contact is not a stored entity. Route: `/api/conversations/:id/profile`. Not "user", "account",
+  or "bio".
 
 ### Real-time
 - **room** — A Socket.io room whose name is exactly the `conversation_id`. Joining a room is
@@ -40,6 +44,9 @@
 - **message bubble** — The rendered message. `own` when `sender_id` matches the current demo
   user, `other` otherwise; the two variants differ in alignment and color.
 - **chat input** — The text field plus send button at the bottom of a chat conversation.
+- **contact profile** — The contact-info view: large avatar, name, and the contact's `profile`
+  details. Opened from the chat conversation's header, which is one button wrapping the avatar
+  and the name. Back returns to the conversation, not to the chat list.
 
 ### Identity
 - **demo user** — The client-supplied identity used as `sender_id` / `sender_name`. Not

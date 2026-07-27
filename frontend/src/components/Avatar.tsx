@@ -4,15 +4,21 @@ import { initialOf } from '../lib/format'
 type AvatarProps = {
   name: string
   url: string | null
-  size?: 'sm' | 'md'
+  size?: 'sm' | 'md' | 'lg'
 }
+
+const DIMENSION = {
+  sm: 'h-10 w-10 text-sm',
+  md: 'h-12 w-12 text-base',
+  lg: 'h-32 w-32 text-4xl'
+} as const
 
 // Falls back to an initial when the remote avatar fails — the demo must not
 // depend on an external image host being reachable.
 export function Avatar({ name, url, size = 'md' }: AvatarProps) {
   const [failed, setFailed] = useState(false)
 
-  const dimension = size === 'sm' ? 'h-10 w-10 text-sm' : 'h-12 w-12 text-base'
+  const dimension = DIMENSION[size]
 
   if (!url || failed) {
     return (

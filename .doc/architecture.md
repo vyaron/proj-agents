@@ -12,9 +12,10 @@ Two processes, no external services.
 │                          │  REST   │                                      │
 │  App                     │────────▶│  /api/conversations                  │
 │   ├─ ChatList            │         │  /api/conversations/:id/messages     │
-│   └─ ChatConversation    │         │                    │                 │
-│        ├─ MessageBubble  │         │                    ▼                 │
-│        └─ ChatInput      │◀───────▶│  socket/chat  ──▶ store (in-memory)  │
+│   ├─ ChatConversation    │         │  /api/conversations/:id/profile      │
+│   │    ├─ MessageBubble  │         │                    │                 │
+│   │    └─ ChatInput      │         │                    ▼                 │
+│   └─ ContactProfile      │◀───────▶│  socket/chat  ──▶ store (in-memory)  │
 │                          │ Socket  │  join_room / send_message /          │
 │  lib/socket (singleton)  │  .io    │  user_typing → new_message           │
 └──────────────────────────┘         └──────────────────────────────────────┘
@@ -53,10 +54,13 @@ Two processes, no external services.
 ## Primary Components
 ### Backend (`backend/src/`)
 - `store/memory-store.ts` — The only module that owns data. Exposes `listConversation()`,
-  `getConversation(id)`, `listMessage(conversationId)`, `createMessage(input)`, and `reset()`
-  for tests. Arrays and a `Map`, nothing more.
-- `store/seed.ts` — Fixed demo conversations and messages loaded at boot and on `reset()`.
-- `routes/conversation.ts` — `GET /api/conversations`.
+  `getConversation(id)`, `getProfile(conversationId)`, `listMessage(conversationId)`,
+  `createMessage(input)`, and `reset()` for tests. Arrays and `Map`s, nothing more.
+- `store/seed.ts` — Fixed demo conversations, profiles, and messages loaded at boot and on
+  `reset()`. Profiles copy their `name` and `avatar_url` from the conversation, so the two
+  cannot drift.
+- `routes/conversation.ts` — `GET /api/conversations` and
+  `GET /api/conversations/:id/profile`.
 - `routes/message.ts` — `GET` and `POST /api/conversations/:id/messages`.
 - `socket/chat.ts` — Socket.io handlers: `join_room`, `send_message`, `user_typing`.
 - `app.ts` — Express app assembly (cors, json, routes, error handler). Exported without
@@ -64,14 +68,19 @@ Two processes, no external services.
 - `index.ts` — Creates the HTTP server, attaches Socket.io, listens on `PORT`.
 
 ### Frontend (`frontend/src/`)
-- `types/index.ts` — Shared `Conversation`, `Message`, `NewMessage` types mirroring the contract.
+- `types/index.ts` — Shared `Conversation`, `Profile`, `Message`, `NewMessage` types mirroring
+  the contract.
 - `lib/socket.ts` — Socket.io client singleton.
 - `lib/api.ts` — Thin REST client for history loads.
 - `components/ChatList.tsx` — Conversation list.
 - `components/MessageBubble.tsx` — One message, `own` or `other` variant.
 - `components/ChatInput.tsx` — Text field + send.
-- `components/ChatConversation.tsx` — History + live updates + typing indicator.
-- `App.tsx` — Switches between chat list and chat conversation.
+- `components/ChatConversation.tsx` — History + live updates + typing indicator. Its header
+  avatar and name are a single button that opens the contact profile.
+- `components/ContactProfile.tsx` — Contact info for the open conversation.
+- `App.tsx` — Switches between chat list, chat conversation, and contact profile. The open
+  conversation id and the view (`chat` | `profile`) are separate state; opening a conversation
+  always resets the view to `chat`.
 
 ## Data Flow
 ### Load a conversation
@@ -79,6 +88,15 @@ Two processes, no external services.
 2. User picks one. `ChatConversation` calls `GET /api/conversations/:id/messages` for history.
 3. `ChatConversation` emits `join_room` with the conversation id; the server joins the socket
    to the room named after that id and acks `{ status: 'joined', conversation_id }`.
+
+### View a contact profile
+1. The user activates the header button in `ChatConversation` (avatar + name, one target).
+2. `App` switches the view to `profile`; `ContactProfile` calls
+   `GET /api/conversations/:id/profile`.
+3. The profile is keyed by `conversation_id` — there is no user entity to key it by. Name and
+   avatar also come from the `Conversation` already in hand, so the page still identifies the
+   contact if the request fails.
+4. Back returns to the same conversation; its history and socket subscription reload on mount.
 
 ### Send a message
 1. `ChatInput` calls back with the text; `ChatConversation` emits `send_message`.
@@ -119,6 +137,11 @@ reaches the store.
   `store.reset()` for isolation.
 
 ## Change Log
+- 2026-07-27 — Added `GET /api/conversations/:id/profile` and the `ContactProfile` view. The
+  profile is keyed by `conversation_id` (a contact is not a stored entity) and carries public
+  demo data only, so no new authorization boundary is introduced. The conversation header's
+  title stopped being an `<h2>`: it is now a `<span>` inside the profile button, and the `<h2>`
+  moved to `ContactProfile` as the page title.
 - 2026-07-27 — Replaced Supabase (Postgres) with a process-local in-memory store to remove
   all external setup for the demo. Store sits behind a narrow interface so a real database
   can replace it without touching routes or socket handlers. Documented the WhatsApp-clone

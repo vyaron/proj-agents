@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
-import type { Conversation, CreateMessageInput, Message } from '../types/index.js'
-import { seedConversation, seedMessage } from './seed.js'
+import type { Conversation, CreateMessageInput, Message, Profile } from '../types/index.js'
+import { seedConversation, seedMessage, seedProfile } from './seed.js'
 
 // The only module that touches data structures directly. Routes and socket
 // handlers go through this narrow interface, so swapping in a real database
@@ -10,10 +10,12 @@ import { seedConversation, seedMessage } from './seed.js'
 // returns everything to seed.
 
 let conversationById = new Map<string, Conversation>()
+let profileByConversationId = new Map<string, Profile>()
 let messageList: Message[] = []
 
 function load(): void {
   conversationById = new Map(seedConversation().map(conversation => [conversation.id, conversation]))
+  profileByConversationId = new Map(seedProfile().map(profile => [profile.conversation_id, profile]))
   // Insertion order is chronological order — `createMessage` only ever appends,
   // so reads stay oldest-first without sorting on a timestamp that can tie.
   messageList = seedMessage()
@@ -31,6 +33,10 @@ export function listConversation(): Conversation[] {
 
 export function getConversation(id: string): Conversation | undefined {
   return conversationById.get(id)
+}
+
+export function getProfile(conversationId: string): Profile | undefined {
+  return profileByConversationId.get(conversationId)
 }
 
 export function listMessage(conversationId: string): Message[] {

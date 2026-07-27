@@ -8,6 +8,17 @@ export type Conversation = {
   created_at: string
 }
 
+// The contact of a conversation. Keyed by `conversation_id` — a contact is not a
+// stored entity at this stage (`.doc/glossary.md`).
+export type Profile = {
+  conversation_id: string
+  name: string
+  avatar_url: string | null
+  about: string
+  phone: string
+  last_seen: string
+}
+
 export type Message = {
   id: string
   conversation_id: string

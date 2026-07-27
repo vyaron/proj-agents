@@ -1,5 +1,5 @@
 import { API_URL } from './config'
-import type { ApiError, Conversation, Message } from '../types'
+import type { ApiError, Conversation, Message, Profile } from '../types'
 
 // REST is used for history loads only; live updates arrive over the socket.
 
@@ -21,4 +21,8 @@ export function fetchConversation(): Promise<Conversation[]> {
 
 export function fetchMessage(conversationId: string): Promise<Message[]> {
   return get<Message[]>(`/api/conversations/${conversationId}/messages`)
+}
+
+export function fetchProfile(conversationId: string): Promise<Profile> {
+  return get<Profile>(`/api/conversations/${conversationId}/profile`)
 }

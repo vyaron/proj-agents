@@ -1,8 +1,27 @@
 # Clickable Top-Bar Avatar → Contact Profile
 
-Status: draft
+Status: done
 Owner: Yaron Biton
 Last updated: 2026-07-27
+
+## Outcome (2026-07-27)
+Executed on branch `feat/scaffold`, taking the recommended answer to all four open questions
+(backend-backed profile, avatar + name as one button, plain Tailwind now, back → chat).
+Validation:
+- `backend/` — 28 vitest tests pass (4 new), `tsc --noEmit` clean.
+- `frontend/` — 21 vitest tests pass (4 new), 7 Playwright e2e tests pass (1 new), typecheck
+  and `npm run lint` clean.
+
+Two notes on the steps below:
+- **`seedProfile` builds from an explicit detail list, not a `Record` keyed by conversation id.**
+  `noUncheckedIndexedAccess` is on in `backend/tsconfig.json`, so a keyed lookup types as
+  possibly-`undefined` and cannot be spread into a `Profile`. The detail list carries
+  `conversation_id`, looks its conversation up, and throws if one is missing — same
+  no-drift guarantee, no unchecked index.
+- **`last_seen` is in the contract and the store but is not rendered.** F3 specifies About,
+  Phone, and "Chatting since" (the conversation's `created_at`) as the profile's rows. The
+  field is covered by a backend test and is available for a follow-up header line.
+- The backlog already listed "contact info page" under DONE, so no move was needed.
 
 ## Goal
 Make the avatar and name in the conversation top bar a single clickable target that opens a

@@ -12,11 +12,12 @@ import type { Conversation, Message, TypingEvent } from '../types'
 type ChatConversationProps = {
   conversation: Conversation
   onBack: () => void
+  onOpenProfile: () => void
 }
 
 const TYPING_VISIBLE_MS = 2500
 
-export function ChatConversation({ conversation, onBack }: ChatConversationProps) {
+export function ChatConversation({ conversation, onBack, onOpenProfile }: ChatConversationProps) {
   const [message, setMessage] = useState<Message[]>([])
   const [loading, setLoading] = useState(true)
   const [typingName, setTypingName] = useState<string | undefined>()
@@ -127,10 +128,21 @@ export function ChatConversation({ conversation, onBack }: ChatConversationProps
         <button type="button" onClick={onBack} aria-label="Back" className="text-white">
           <ArrowLeft size={22} aria-hidden="true" />
         </button>
-        <Avatar name={conversation.name} url={conversation.avatar_url} size="sm" />
-        <div className="min-w-0">
-          <h2 className="truncate font-semibold text-white">{conversation.name}</h2>
-          <p className="h-4 text-xs text-emerald-100">
+        {/* Avatar and name are one target, like WhatsApp. The name is a span, not a
+            heading: a button's children are presentational, so a heading inside it
+            would not be announced. The page heading lives in `ContactProfile`. */}
+        <div className="flex min-w-0 flex-1 flex-col">
+          <button
+            type="button"
+            onClick={onOpenProfile}
+            aria-label={`View ${conversation.name}'s profile`}
+            className="flex min-w-0 items-center gap-3 text-left"
+          >
+            <Avatar name={conversation.name} url={conversation.avatar_url} size="sm" />
+            <span className="truncate font-semibold text-white">{conversation.name}</span>
+          </button>
+          {/* Outside the button so it is not read as part of the button's name. */}
+          <p className="h-4 pl-13 text-xs text-emerald-100">
             {typingName ? `${typingName} is typing…` : ''}
           </p>
         </div>

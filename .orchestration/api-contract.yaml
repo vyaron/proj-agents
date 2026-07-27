@@ -44,6 +44,31 @@ paths:
                 items:
                   $ref: '#/components/schemas/Conversation'
 
+  /api/conversations/{id}/profile:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      operationId: getProfile
+      summary: Public profile of the conversation's contact
+      responses:
+        '200':
+          description: The contact profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+        '404':
+          description: No profile for that conversation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
   /api/conversations/{id}/messages:
     parameters:
       - name: id
@@ -114,6 +139,29 @@ components:
           type: string
           nullable: true
         created_at:
+          type: string
+          format: date-time
+    # The contact of a conversation. Keyed by `conversation_id` because a contact
+    # is not a stored entity at this stage (`.doc/glossary.md`). Public demo data
+    # only — no auth boundary is implied.
+    Profile:
+      type: object
+      required: [conversation_id, name, about, phone, last_seen]
+      properties:
+        conversation_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        avatar_url:
+          type: string
+          nullable: true
+        about:
+          type: string
+        phone:
+          type: string
+          example: '+1 555 0101'
+        last_seen:
           type: string
           format: date-time
     Message:
