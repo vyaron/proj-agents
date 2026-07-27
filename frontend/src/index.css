@@ -1,0 +1,9 @@
+@import "tailwindcss";
+
+/* Tailwind utility classes only, per `.doc/architecture.md`. This file exists
+   solely to pull Tailwind in and set the page background. */
+html,
+body,
+#root {
+  height: 100%;
+}

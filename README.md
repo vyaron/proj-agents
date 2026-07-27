@@ -1,11 +1,40 @@
-# AI Project Infrastructure
+# WhatsApp Clone — Real-time Chat Demo
 
-Reusable scaffolding for AI-assisted projects: rules, docs, and planning conventions that agents (and humans) follow, wired together from [AGENTS.md](AGENTS.md).
+A browser-based 1:1 chat app: conversation list, message history, instant delivery over
+WebSockets, and typing indicators. Built on reusable AI-project scaffolding — rules, docs, and
+planning conventions that agents (and humans) follow, wired together from [AGENTS.md](AGENTS.md).
+
+There is **no database and no credentials**: the backend keeps everything in process memory and
+reloads seed data on restart. See [.doc/product-definition.md](.doc/product-definition.md).
+
+## Run it
+
+Two terminals, from the repo root:
+
+```bash
+cd backend  && npm install && npm start    # http://localhost:3001
+cd frontend && npm install && npm run dev  # http://localhost:5173
+```
+
+Open http://localhost:5173 in two windows and send a message in one to watch it land in the other.
+
+## Test it
+
+```bash
+cd backend  && npm test                    # API + socket tests (vitest, supertest)
+cd frontend && npm test                    # component tests (vitest, testing-library)
+cd frontend && npx playwright install chromium && npm run test:e2e   # e2e (starts both servers)
+```
+
+`npm run typecheck` works in both packages.
 
 ## Layout
 
 | Folder | Purpose |
 |---|---|
+| [backend/](backend/) | Express + Socket.io server over an in-memory store |
+| [frontend/](frontend/) | Vite + React + TypeScript + Tailwind client |
+| [.orchestration/](.orchestration/) | [api-contract.yaml](.orchestration/api-contract.yaml) — the source of truth for REST endpoints and socket events |
 | [.agents/](.agents/) | Specialist agent roles — orchestrator, frontend, backend, QA — each with its own `AGENT.md` |
 | [.claude/](.claude/) | Guardrails: permissions in [settings.json](.claude/settings.json) and enforcement hooks in [.claude/hooks/](.claude/hooks/) |
 | [.rule/](.rule/) | Required conventions agents must follow — coding, naming, security, testing, error handling, versioning, UI/style |
@@ -42,6 +71,7 @@ Rule files may cross-reference each other using `[[name]]` links.
 | File | Covers |
 |---|---|
 | [000-backlog.md](.plan/000-backlog.md) | Prioritized backlog of current and completed tasks |
+| [001-2026-07-27-scaffold.md](.plan/001-2026-07-27-scaffold.md) | Scaffolding plan for the frontend and backend (done) |
 
 ## How it fits together
 

@@ -13,6 +13,23 @@ servers:
     description: Local backend
 
 paths:
+  /api/health:
+    get:
+      operationId: health
+      summary: Liveness probe used by tooling to wait for the backend
+      responses:
+        '200':
+          description: Server is up
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status:
+                    type: string
+                    enum: [ok]
+
   /api/conversations:
     get:
       operationId: listConversations
@@ -129,12 +146,30 @@ components:
         content:
           type: string
           minLength: 1
+    # Shape mandated by `.rule/error-handling-rules.md`. Applies to every non-2xx
+    # response. Internal details (stack traces, provider payloads) never appear here.
     Error:
       type: object
-      required: [error]
+      required: [error, requestId]
       properties:
         error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              description: Machine-readable code, e.g. `validation_error`, `not_found`.
+              example: validation_error
+            message:
+              type: string
+              description: Human-readable summary safe to show a user.
+            details:
+              type: object
+              description: Optional structured context, e.g. the offending field.
+              nullable: true
+        requestId:
           type: string
+          description: Correlation id, also returned in the `x-request-id` header.
 
 # Socket.io events (not part of the OpenAPI REST surface, documented here so the
 # contract stays single-source. Room name == conversation id.)
@@ -148,26 +183,44 @@ x-websocket-events:
         status: "'joined'"
         conversation_id: string (uuid)
     send_message:
-      description: Send a message; server persists then broadcasts new_message to the room.
+      description: >
+        Send a message; server validates, persists, then broadcasts new_message to
+        the room. Same write path as the REST POST, so the two cannot diverge.
       payload:
         conversation_id: string (uuid)
         sender_id: string
         sender_name: string
-        content: string (min length 1)
+        content: string (min length 1 after trim)
+      ack:
+        status: "'sent'"
+        message: '#/components/schemas/Message'
     user_typing:
       description: Relayed to other room members; not persisted.
       payload:
         conversation_id: string (uuid)
         sender_id: string
         sender_name: string
+      ack:
+        status: "'relayed'"
   server_to_client:
     new_message:
-      description: Broadcast to a room when any client sends a message.
+      description: >
+        Broadcast to a room when any client sends a message — including back to the
+        sender, so every client uses the server-assigned id and created_at.
       payload:
         $ref: '#/components/schemas/Message'
     user_typing:
-      description: Relayed typing indicator from another room member.
+      description: Relayed typing indicator from another room member; never echoed to the sender.
       payload:
         conversation_id: string (uuid)
         sender_id: string
         sender_name: string
+
+  # Every client_to_server event acks with this instead of its success ack when the
+  # payload is invalid or the conversation is unknown. The connection stays open —
+  # a bad payload never drops the socket.
+  error_ack:
+    status: "'error'"
+    error:
+      code: string (validation_error | not_found | internal_error)
+      message: string
