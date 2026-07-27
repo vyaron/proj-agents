@@ -1,0 +1,173 @@
+openapi: 3.0.3
+info:
+  title: Realtime Chat API
+  version: 0.1.0
+  description: >
+    Source-of-truth contract for the real-time chat demo. The Backend Agent
+    implements this exactly; the Frontend and QA Agents build and verify against
+    it. REST endpoints are defined below in OpenAPI; the WebSocket events are
+    documented under `x-websocket-events` (Socket.io, not native OpenAPI).
+
+servers:
+  - url: http://localhost:3001
+    description: Local backend
+
+paths:
+  /api/conversations:
+    get:
+      operationId: listConversations
+      summary: List all conversations
+      responses:
+        '200':
+          description: Array of conversations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Conversation'
+
+  /api/conversations/{id}/messages:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      operationId: listMessages
+      summary: Message history for a conversation
+      responses:
+        '200':
+          description: Messages ordered oldest-first
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Message'
+        '404':
+          description: Conversation not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    post:
+      operationId: sendMessage
+      summary: Send a message (REST fallback; also broadcast over WebSocket)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewMessage'
+      responses:
+        '201':
+          description: The persisted message
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '400':
+          description: Missing or invalid content
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Conversation not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+components:
+  schemas:
+    Conversation:
+      type: object
+      required: [id, name, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        avatar_url:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+    Message:
+      type: object
+      required: [id, conversation_id, sender_id, sender_name, content, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        conversation_id:
+          type: string
+          format: uuid
+        sender_id:
+          type: string
+        sender_name:
+          type: string
+        content:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+    NewMessage:
+      type: object
+      required: [sender_id, sender_name, content]
+      properties:
+        sender_id:
+          type: string
+        sender_name:
+          type: string
+        content:
+          type: string
+          minLength: 1
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+
+# Socket.io events (not part of the OpenAPI REST surface, documented here so the
+# contract stays single-source. Room name == conversation id.)
+x-websocket-events:
+  client_to_server:
+    join_room:
+      description: Join a conversation room to receive its live events.
+      payload:
+        conversation_id: string (uuid)
+      ack:
+        status: "'joined'"
+        conversation_id: string (uuid)
+    send_message:
+      description: Send a message; server persists then broadcasts new_message to the room.
+      payload:
+        conversation_id: string (uuid)
+        sender_id: string
+        sender_name: string
+        content: string (min length 1)
+    user_typing:
+      description: Relayed to other room members; not persisted.
+      payload:
+        conversation_id: string (uuid)
+        sender_id: string
+        sender_name: string
+  server_to_client:
+    new_message:
+      description: Broadcast to a room when any client sends a message.
+      payload:
+        $ref: '#/components/schemas/Message'
+    user_typing:
+      description: Relayed typing indicator from another room member.
+      payload:
+        conversation_id: string (uuid)
+        sender_id: string
+        sender_name: string

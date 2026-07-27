@@ -1,0 +1,36 @@
+# Dependencies
+node_modules/
+frontend/node_modules/
+backend/node_modules/
+
+# Env / secrets (patterns match in any directory, incl. backend/)
+.env
+.env.*
+!.env.example
+
+# Build output
+dist/
+build/
+frontend/dist/
+backend/build/
+*.tsbuildinfo
+
+# Test / tooling artifacts
+coverage/
+playwright-report/
+test-results/
+.vitest/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Editor / OS
+.DS_Store
+Thumbs.db
+.idea/
+
+# Agent run artifacts (generated during orchestration)
+.orchestration/*-report.md
+.orchestration/FINAL-REPORT.md
+.orchestration/qa-report.md
